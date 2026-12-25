@@ -129,6 +129,7 @@ max_rates:
 sensitivity:
   buffers_m: [250, 500, 1000, 2000]
   ref_caps_mm_yr: [100, 200, 400, 1000, null]
+  ref_ring_m: 3000          # reference restricted to mineral-soil farmland 500 m - 3 km from Organic Soils (checker's choice)
 
 weather:
   rain_point: [-37.645, 175.434]

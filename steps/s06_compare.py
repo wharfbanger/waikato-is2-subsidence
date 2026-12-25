@@ -184,7 +184,7 @@ def run(cfg):
 
 
 def sensitivity(cfg):
-    """Section 5.3: (1) buffer-zone width for the ICESat-2 Organic-Soil farmland rate; (2) reference cap for LiDAR - Copernicus."""
+    """Section 5.3: (1) buffer-zone width and (2) reference ring (mineral-soil farmland within ref_ring_m of Organic Soils) for the ICESat-2 Organic-Soil farmland rate; (3) reference cap for LiDAR - Copernicus."""
     from scipy.ndimage import distance_transform_edt
     from lib.is2 import diff_series, fit
     from lib.maps import ref_adapt
@@ -196,6 +196,13 @@ def sensitivity(cfg):
     for b in cfg["sensitivity"]["buffers_m"]:
         MIN = F[(F.order != "Organic") & (F.order != "not mapped") & (F.dist > b)] if b != cfg["masks"]["buffer_m"] else F[(F.order != "Organic") & (F.order != "not mapped") & ~F.near_peat]
         f = fit(diff_series(ORG, MIN, rc["min_segments_per_pass"]), n_boot=0); R["buffer_m"][b] = dict(rate=f["rate"], se=f["se"], passes=f["passes"])
+    # reference ring: mineral-soil farmland beyond the buffer zone and within ref_ring_m of Organic Soils, against that beyond it
+    MS = F[(F.order != "Organic") & (F.order != "not mapped") & ~F.near_peat]; rg = cfg["sensitivity"]["ref_ring_m"]; RING, FAR = MS[MS.dist <= rg], MS[MS.dist > rg]
+    R["reference_ring_m"] = {"ring": rg}
+    for nm, (tg, rf) in {"Organic-Soil farmland - ring": (ORG, RING), "Organic-Soil farmland - beyond ring": (ORG, FAR), "ring - beyond ring": (RING, FAR)}.items():
+        for per, (t0, t1) in {"2018-2026": (0, 9999), "Oct 2018 - Jun 2022": (0, rc["break_date"])}.items():
+            f = fit(diff_series(tg[(tg.t >= t0) & (tg.t < t1)], rf[(rf.t >= t0) & (rf.t < t1)], rc["min_segments_per_pass"]), n_boot=0)
+            R["reference_ring_m"].setdefault(nm, {})[per] = dict(rate=f["rate"], se=f["se"], passes=f["passes"])
     m = cfg["masks"]; slope = read(f"{W}/slope_deg.tif")[0]; grass = read(f"{W}/grassfrac.tif")[0]; near = read(f"{W}/near_organic.tif")[0].astype(bool)
     PAST = (read(f"{W}/farmfrac.tif")[0] >= m["farmland_fraction_min"]) & (slope < m["slope_max_deg"]); C = read(f"{W}/lidcop_rate.tif")[0]; PEAT = PAST & (org > 0)   # farmland
     for cap in cfg["sensitivity"]["ref_caps_mm_yr"]:

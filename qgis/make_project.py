@@ -37,7 +37,8 @@ for nm, fld in (("a ICESat-2 Oct 2018 – Jun 2022 (mm/yr)", "rate_2018_2022"), 
     # zones at -10 to -60 in steps of 10, strictest drawn last (on top): each area takes the rate of the strictest zone it belongs to
     L = rate_vector(nm, f"{M}/insar_zones.gpkg", fld, "InSAR zones, ICESat-2 rate (Figure 5a-b)", BRK5, '"threshold" % 10 = 0', "0,0,0,0")
     r = L.renderer(); r.setOrderByEnabled(True); r.setOrderBy(QgsFeatureRequest.OrderBy([QgsFeatureRequest.OrderByClause('"threshold"', False)]))
-for nm, f in (("a LiDAR − Copernicus, rel. mineral-soil farmland (mm/yr)", "lidcop_rel_240m.tif"), ("b InSAR, rel. mineral-soil farmland (mm/yr)", "insar_rel_240m.tif")):
+for nm, f in (("a LiDAR − Copernicus, rel. mineral-soil farmland (mm/yr)", "lidcop_rel_240m.tif"), ("b InSAR, rel. mineral-soil farmland (mm/yr)", "insar_rel_240m.tif"),
+              ("d Repeat LiDAR, rel. mineral-soil farmland of the same flight (mm/yr)", "repeat_rel_240m.tif")):
     rate_raster(nm, f"{M}/{f}", "Rate maps, 240 m (Figure 3)")
 for nm, fld in (("a LiDAR − Copernicus (mm/yr)", "dem_rate"), ("b ICESat-2 (mm/yr; also Figure 3c)", "rate"), ("c InSAR (mm/yr)", "insar_rate")):
     rate_vector(nm, f"{M}/hex_3km.gpkg", fld, "Hexagons, 3 km (Figure 4)")

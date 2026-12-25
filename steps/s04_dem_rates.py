@@ -3,7 +3,8 @@
     divided by the interval; the 2024 pair where it exists, else the 2021 pair; each farmland cell referenced locally; 240 m map;
     Organic-Soil farmland value (median of farmland cells, farmland reference) with a 10 km block-bootstrap CI; grassland-only as a sensitivity.
 Outputs: data/work/grid30/lidcop_rate.tif, lidcop_rel.tif; outputs/maps/lidcop_rel_240m.tif; outputs/tables/lidcop.json.
-Repeat LiDAR (v115): same-flight rates only (outputs/tables/repeat_lidar.json); the tie and the referenced map were removed."""
+Repeat LiDAR (v115): same-flight rates only (outputs/tables/repeat_lidar.json); the tie and the referenced map were removed.
+v126: Figure 3d, outputs/maps/repeat_rel_240m.tif: same-flight rate of each farmland cell (relative to mineral-soil farmland of its own flight), on the 240 m grid."""
 import json, os, numpy as np, rasterio
 from lib.maps import read, rel, ref_adapt, blocks240, block_id, block_boot, bias_grid
 
@@ -107,6 +108,11 @@ def repeat_lidar(cfg):
     REFR = {f: float(np.median(rate[MIN & c])) for f, c in FL.items()}; REFD = {f: float(np.median(dh[MIN & c])) for f, c in FL.items()}
     rref, dref = np.full(sh, np.nan), np.full(sh, np.nan)
     for f, c in FL.items(): rref[c] = REFR[f]; dref[c] = REFD[f]
+    # v126 Figure 3d: every dated farmland cell (Organic and mineral soils) minus mineral-soil farmland of its own flight; 240 m medians as the other maps
+    # (cells between flights or without capture dates have no flight reference and are left out)
+    if RS == 30:
+        M3d = blocks240(np.where(ok & np.isfinite(rref), rate - rref, np.nan), cfg); write(f"{out}/maps/repeat_rel_240m.tif", M3d, tf, 240.0)
+        R["map, 240 m (Figure 3d)"] = dict(cells=int(np.isfinite(M3d).sum()), area_km2=round(float(np.isfinite(M3d).sum() * 0.0576), 0))
     R["same campaign"] = {}
     for nm, (m, cp) in SITES.items():
         tm = m & CAP[cp]
